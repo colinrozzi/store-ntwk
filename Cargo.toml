@@ -1,0 +1,43 @@
+[package]
+name = "store-ntwk"
+version = "0.1.0"
+edition = "2021"
+description = "Bytes by hash, kept in at least n copies across a ntwk's members"
+
+[workspace]
+exclude = ["bytes"]
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "store-ntwk"
+path = "src/main.rs"
+
+[dependencies]
+ntwk-host = { git = "https://github.com/colinrozzi/ntwk", branch = "main" }
+theater-native = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-self = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-filesystem = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-message-server = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-rpc = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-keys = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-random = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-timer = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-lifecycle = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-tcp = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+theater-handler-runtime = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+store-bytes = { path = "bytes" }
+ntwk-syncer = { git = "https://github.com/colinrozzi/ntwk", branch = "main" }
+
+[dev-dependencies]
+# a node that says it has what it hasn't, and the stores the tests write and read
+ntwk-sync = { git = "https://github.com/colinrozzi/ntwk", branch = "main" }
+ntwk-event = { git = "https://github.com/colinrozzi/ntwk", branch = "main" }
+ntwk-accepting = { git = "https://github.com/colinrozzi/ntwk", branch = "main" }
+ed25519-dalek = "2"
+tempfile = "3"

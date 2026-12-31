@@ -1,0 +1,58 @@
+# For a keeper's list: what `store-ntwk keep` does, in the same home, so only one of them runs at a
+# time. Its files are a release's, and need no Nix. Put them where `package` says, as the user the keeper runs
+# as (without sha256sum, `shasum -a 256`):
+#
+#   from=https://github.com/colinrozzi/store-ntwk/releases/download/v0.1.0
+#   files='{store-app.wasm,store-core.wasm,ntwk-node.wasm,ntwk-node.toml}'
+#   mkdir -p ~/.local/share/keeper/packages/store
+#   cd ~/.local/share/keeper/packages/store
+#   curl -fL --fail-early --remote-name-all "$from/$files" "$from/$files.sha256" && sha256sum -c ./*.sha256
+#
+# or build them, in a clone of the repo: nix build .#app -o ~/.local/share/keeper/packages/store
+# (a link, to remove before putting a release's there)
+
+[app.store]
+# always the same, for another machine to reach through a tunnel, and for this machine's other apps (README: Another
+# app's bytes)
+sync = "127.0.0.1:7805"
+package = "~/.local/share/keeper/packages/store/store-app.wasm"
+spawns = ["ntwk-node", "store-core"]
+home = "~/.local/share/store-ntwk"
+[app.store.setup]
+call = "ntwk:store/app.setup"
+# where its node keeps its events, and it keeps the bytes; and the name of another key of yours it may write with
+# ("": none). Then what's this machine's to say:
+# - the id of a store ntwk to follow, if someone else's. It has your other nodes' without ("")
+# - how much this node may take, in M, G or T ("": as much as there is)
+# - how long a check counts, in s, m, h or d ("": a day). All the members' should be the same
+args = ["{home}/node", "{home}/bytes", "{sync}", "", { file = "ntwk-node.toml" }, "", "50G", ""]
+[app.store.peers]
+interface = "ntwk:store/peers"
+folder = "store"
+[app.store.permission_policy.runtime]
+type = "restrict"
+config = { children = true, built_in_only = true }
+[[app.store.handler]]
+type = "self"
+[[app.store.handler]]
+type = "rpc"
+[[app.store.handler]]
+type = "message-server"
+[[app.store.handler]]
+type = "random"
+[[app.store.handler]]
+type = "timer"
+[[app.store.handler]]
+type = "lifecycle"
+[[app.store.handler]]
+type = "runtime"
+[[app.store.handler]]
+type = "filesystem"
+path = "{home}"
+[[app.store.handler]]
+type = "keys"
+# yours, and its node's own, which the node makes on its first start
+keys = ["ntwk-me", "ntwk-node-*"]
+[[app.store.handler]]
+type = "tcp"
+allowed_listen = ["{sync}"]

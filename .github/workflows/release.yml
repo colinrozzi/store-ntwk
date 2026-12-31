@@ -1,0 +1,68 @@
+name: release
+
+# A pushed tag, vX.Y.Z, puts what a keeper needs to run the store app on a GitHub release of that name, each
+# file with its .sha256: store-app.wasm, store-core.wasm, ntwk-node.wasm and ntwk-node.toml. They're the same for
+# every platform. It's made last, from the very files that were tested, when all the tests pass.
+#
+# A pull request does all of that but the release, with the files as the run's artifact.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # One job, so that what Nix builds for the files is there for the tests. Whatever cache.colinrozzi.com has is
+  # downloaded; the tests' dependencies are .#host-deps.
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is Cargo.toml's version
+        if: github.ref_type == 'tag'
+        run: grep -qxF "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - uses: ./.github/actions/nix
+        with:
+          cache-password: ${{ secrets.NIX_CACHE_PASSWORD }}
+      - run: nix build .#release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store
+          path: result/
+          if-no-files-found: error
+      - name: The tests' shell
+        run: nix develop .#ci -c true
+      - name: Compile the host and its tests
+        run: nix develop .#ci -c tools/ci-target.sh
+      - run: nix develop .#ci -c cargo test --release
+      - run: cd bytes && nix develop .. -c cargo test
+      - name: The files, installed as examples/keep.toml says, under a keeper
+        run: nix develop .#ci -c tests/release.sh result
+
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: store
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: dist
+        run: |
+          sha256sum -c ./*.sha256
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "The store app for a keeper, built from $GITHUB_SHA. To run it: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/examples/keep.toml" \
+            ./*

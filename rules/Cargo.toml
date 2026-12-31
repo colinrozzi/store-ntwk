@@ -1,0 +1,19 @@
+[package]
+name = "store-rules"
+version = "0.1.0"
+edition = "2021"
+description = "A store ntwk's rules, as a packr package: its events, which count, and how many copies there are"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+store-bytes = { path = "../bytes" }
+packr-guest = "0.24"
+theater-guest = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+
+[profile.release]
+opt-level = "s"
+lto = true
