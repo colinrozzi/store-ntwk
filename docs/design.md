@@ -1,6 +1,7 @@
 # store-ntwk
 
-A design, not built yet.
+The design. The first slice of it is built: [README.md](../README.md) says how to run it, and [PRINCIPLES.md](../PRINCIPLES.md)
+what was decided in building it. pack-registry's part (3, below) is in its own repo.
 
 ## What it's for
 

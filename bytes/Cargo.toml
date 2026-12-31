@@ -1,0 +1,10 @@
+[package]
+name = "store-bytes"
+version = "0.1.0"
+edition = "2021"
+description = "How bytes move between nodes, and how one sees that another has them. No I/O"
+
+[workspace]
+
+[dependencies]
+sha2 = { version = "0.10", default-features = false }

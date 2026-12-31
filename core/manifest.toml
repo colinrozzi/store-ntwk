@@ -1,0 +1,42 @@
+# What the store core runs with (the composed build/store-core.wasm, built into the runtime as
+# `store-core`). Fill in {listen}: where it syncs with other store cores, and takes other apps; {bytes}: an absolute
+# path, the folder it keeps bytes in; and {keys}: the keys it may use: "ntwk-me", its node's own
+# ("ntwk-node-*"), and to sign for another identity of yours that one's ("ntwk-runner", ...).
+name = "store-core"
+version = "0.1.0"
+package = "store-core"
+
+[[handler]]
+type = "self"
+
+# to call its node
+[[handler]]
+type = "rpc"
+
+# its connections: it listens here, and connects to peers
+[[handler]]
+type = "tcp"
+allowed_listen = ["{listen}"]
+
+# the bytes, each piece a file named by its hash
+[[handler]]
+type = "filesystem"
+path = "{bytes}"
+
+# your key: it signs as you, and proves itself with it (and another's, to sign as that); and its
+# node's, which signs what it holds and has seen, and what the rules accept
+[[handler]]
+type = "keys"
+keys = [{keys}]
+
+# nonces, and chance
+[[handler]]
+type = "random"
+
+# the time, which an event says it was written at, and by which a check counts
+[[handler]]
+type = "timer"
+
+# its node's watch
+[[handler]]
+type = "message-server"

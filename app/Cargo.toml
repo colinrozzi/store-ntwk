@@ -1,0 +1,18 @@
+[package]
+name = "store-app"
+version = "0.1.0"
+edition = "2021"
+description = "store-ntwk's root actor: spawns the node and the store core, and starts them again"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+packr-guest = "0.24"
+theater-guest = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+
+[profile.release]
+opt-level = "s"
+lto = true
