@@ -268,8 +268,8 @@ async fn another_app_puts_bytes_and_gets_them_by_connecting() {
     // put again, it's kept already. Unless it was lost, and no one else has a copy: then it's asked for again
     c.write_all(&put(&hash, bytes.len() as u64, &pieces)).await.unwrap();
     assert_eq!(next(&mut c, &mut frames, &mut waiting).await, Frame::Kept { hash: hash.clone() });
-    one.app.runtime().stop(one.app.core().await.unwrap().0).await.unwrap();
     std::fs::remove_dir_all(one.home.path().join("bytes")).unwrap();
+    one.app.runtime().stop(one.app.core().await.unwrap().0).await.unwrap();
     one.until("back", |b| b.hash == hash).await;
     let mut c = TcpStream::connect(one.app.listen()).await.unwrap();
     let (mut frames, mut waiting) = (Frames::default(), Vec::new());
