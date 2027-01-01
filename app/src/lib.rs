@@ -141,7 +141,7 @@ fn spawn(kind: Kind, manifest: String) -> Result<String, String> {
             Kind::Node => Some(&w.node),
             Kind::Core => Some(&w.core),
         });
-        wasm.map(|w| Box::new(Value::List { elem_type: ValueType::U8, items: w.iter().map(|b| Value::U8(*b)).collect() }))
+        wasm.map(|w| Box::new(Value::Bytes(w.clone())))
     });
     let wasm = Value::Option { inner_type: ValueType::List(Box::new(ValueType::U8)), value: bytes };
     let id = match rt_spawn(format!("inline:{}", manifest), init_state, wasm) {

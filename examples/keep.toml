@@ -2,7 +2,7 @@
 # time. Its files are a release's, and need no Nix. Put them where `package` says, as the user the keeper runs
 # as (without sha256sum, `shasum -a 256`):
 #
-#   from=https://github.com/colinrozzi/store-ntwk/releases/download/v0.1.0
+#   from=https://github.com/colinrozzi/store-ntwk/releases/download/v0.1.1
 #   files='{store-app.wasm,store-core.wasm,ntwk-node.wasm,ntwk-node.toml}'
 #   mkdir -p ~/.local/share/keeper/packages/store
 #   cd ~/.local/share/keeper/packages/store

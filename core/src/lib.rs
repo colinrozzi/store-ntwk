@@ -54,7 +54,7 @@ fn register() -> Result<(), String>;
 #[import(module = "theater:simple/filesystem", name = "read-file")]
 fn fs_read(path: String) -> Value;
 #[import(module = "theater:simple/filesystem", name = "write-file-durable")]
-fn fs_write(path: String, content: Vec<u8>) -> Value;
+fn fs_write(path: String, content: Value) -> Value;
 
 #[import(module = "ntwk:store/rules", name = "setup")]
 fn rules_setup(node: String, watcher: String, lately: u64) -> Result<String, String>;
@@ -99,7 +99,7 @@ fn rules_follow(ntwk: String) -> Result<(), String>;
 #[import(module = "ntwk:store/rules", name = "held")]
 fn rules_held(id: String) -> bool;
 #[import(module = "ntwk:store/rules", name = "noted")]
-fn rules_noted(message: Vec<u8>) -> Value;
+fn rules_noted(message: Value) -> Value;
 
 #[import(module = "ntwk:peers/connections", name = "setup")]
 fn peers_setup(listen: String) -> Result<(), String>;
@@ -114,7 +114,7 @@ fn peers_accepted(conn: String) -> Value;
 #[import(module = "ntwk:peers/connections", name = "connected")]
 fn peers_connected(conn: String, outcome: Value) -> Value;
 #[import(module = "ntwk:peers/connections", name = "received")]
-fn peers_received(conn: String, data: Vec<u8>) -> Value;
+fn peers_received(conn: String, data: Value) -> Value;
 #[import(module = "ntwk:peers/connections", name = "closed")]
 fn peers_closed(conn: String) -> bool;
 #[import(module = "ntwk:peers/connections", name = "stored")]
@@ -122,7 +122,7 @@ fn peers_stored(events: Value) -> Value;
 #[import(module = "ntwk:peers/connections", name = "refresh")]
 fn peers_refresh() -> Value;
 #[import(module = "ntwk:peers/connections", name = "send")]
-fn peers_send(conn: String, data: Vec<u8>) -> Value;
+fn peers_send(conn: String, data: Value) -> Value;
 #[import(module = "ntwk:peers/connections", name = "drop")]
 fn peers_drop(conn: String, why: String) -> Value;
 
@@ -232,7 +232,7 @@ fn listed(r: Result<Value, String>, t: &str) -> Value {
 }
 
 fn u8s(v: Option<&Value>) -> Vec<u8> {
-    items(v).iter().filter_map(|x| if let Value::U8(b) = x { Some(*b) } else { None }).collect()
+    v.and_then(Value::as_bytes).unwrap_or_default().into_owned()
 }
 
 fn ready() -> Result<(), String> {
@@ -269,7 +269,7 @@ fn once_in(n: u64) -> bool {
 // ── connections, which are ntwk-peers' ─────────────────────────────────────
 
 fn send(conn: &str, data: Vec<u8>) {
-    did(&peers_send(conn.to_string(), data));
+    did(&peers_send(conn.to_string(), Value::Bytes(data)));
 }
 
 /// What ntwk-peers did: nothing more is sought from, or sent to, a connection it dropped
@@ -311,7 +311,7 @@ fn nodes() -> BTreeMap<String, String> {
 // ── pieces ──────────────────────────────────────────────────────────────────
 
 fn write_piece(hash: &str, data: Vec<u8>) -> Result<(), String> {
-    if let Value::Result { value: Err(e), .. } = fs_write(hash.to_string(), data) {
+    if let Value::Result { value: Err(e), .. } = fs_write(hash.to_string(), Value::Bytes(data)) {
         return Err(format!("keeping {}: {:?}", hash, e));
     }
     STATE.with_mut(|st| st.kept.insert(hash.to_string()));
@@ -671,7 +671,7 @@ fn fetch(ntwk: String, hash: String) -> Value {
 fn piece(hash: String) -> Value {
     let r = ready().and_then(|_| {
         let data = Some(&hash).filter(|h| is_hash(h)).and_then(|h| read_piece(h)).ok_or_else(|| format!("no piece {} is kept here", hash))?;
-        Ok(Value::List { elem_type: ValueType::U8, items: data.into_iter().map(Value::U8).collect() })
+        Ok(Value::Bytes(data))
     });
     answer(r, ValueType::List(Box::new(ValueType::U8)))
 }
@@ -908,7 +908,7 @@ fn on_data(conn: String, data: Vec<u8>) -> Value {
             // this node puts nothing in another's
             Frame::Kept { .. } => {}
             Frame::Other(raw) => {
-                did(&peers_received(conn.clone(), raw));
+                did(&peers_received(conn.clone(), Value::Bytes(raw)));
                 greet();
             }
         }
@@ -927,7 +927,7 @@ fn on_close(conn: String, _reason: String) -> Value {
 
 /// The node's watch: the rules place what arrived, then it's synced
 #[export(name = "theater:simple/message-server-client.handle-send")]
-fn handle_send(message: Vec<u8>) -> Value {
+fn handle_send(message: Value) -> Value {
     if ready().is_err() {
         return unit(Ok(()));
     }
