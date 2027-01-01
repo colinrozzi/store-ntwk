@@ -194,11 +194,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798691697,
-        "narHash": "sha256-Q468OcWCHU+tDyu/m+4WOGnXkxIc/h2/e6J0Af6EIm0=",
+        "lastModified": 1798695737,
+        "narHash": "sha256-wp6kqS7OjBzdMFbYA6Deh1X11IZGZjk3fhyjxtHUwH8=",
         "owner": "colinrozzi",
         "repo": "ntwk",
-        "rev": "bee62aee714d0d805f03960a0c47542eec4a9cdf",
+        "rev": "2331a1b4e4dca1ba5271e55634f289206d6319d2",
         "type": "github"
       },
       "original": {
